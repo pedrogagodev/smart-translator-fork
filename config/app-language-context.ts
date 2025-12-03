@@ -79,6 +79,13 @@ const languageContexts = {
         inputLabel: 'Buscar traduções...',
         noTranslationsFound: 'Nenhuma tradução encontrada.',
       },
+      statistics: {
+        title: 'Estatísticas',
+        totalTranslations: 'Total de Traduções',
+        todayTranslations: 'Traduções Hoje',
+        mostUsedLanguage: 'Idioma Mais Usado',
+        mostTranslatedWord: 'Palavra Mais Traduzida',
+      },
       wordOverview: 'Visão geral',
     },
     profile: {
@@ -205,6 +212,13 @@ Em vez de traduções diretas, você receberá uma breve explicação e frases d
         title: 'Translation History',
         inputLabel: 'Search translations...',
         noTranslationsFound: 'No translations found.',
+      },
+      statistics: {
+        title: 'Statistics',
+        totalTranslations: 'Total Translations',
+        todayTranslations: 'Translations Today',
+        mostUsedLanguage: 'Most Used Language',
+        mostTranslatedWord: 'Most Translated Word',
       },
       wordOverview: 'Brief overview',
     },

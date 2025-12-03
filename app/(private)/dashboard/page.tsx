@@ -7,6 +7,7 @@ import { getLanguageContext } from '@/config/app-language-context';
 import { prismaClient } from '@/lib/prisma-client';
 import { cn } from '@/lib/utils';
 import { TranslationForm } from './_components/translation-form';
+import { StatisticsSection } from './_components/statistics-section';
 
 export default async function Page() {
   const user = await checkUserAction();
@@ -32,6 +33,69 @@ export default async function Page() {
       createdAt: 'desc',
     },
   });
+
+  // Statistics queries
+  const totalTranslations = await prismaClient.translations.count({
+    where: {
+      userId: user.id,
+      discarded: false,
+    },
+  });
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+
+  const todayTranslations = await prismaClient.translations.count({
+    where: {
+      userId: user.id,
+      discarded: false,
+      createdAt: {
+        gte: startOfToday,
+        lte: endOfToday,
+      },
+    },
+  });
+
+  const allTranslations = await prismaClient.translations.findMany({
+    where: {
+      userId: user.id,
+      discarded: false,
+    },
+    select: {
+      languageFrom: true,
+      targetWord: true,
+    },
+  });
+
+  // Find most used language
+  const languageCounts = allTranslations.reduce(
+    (acc: Record<string, number>, translation: { languageFrom: string; targetWord: string }) => {
+      const lang = translation.languageFrom;
+      acc[lang] = (acc[lang] || 0) + 1;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+
+  const mostUsedLanguage =
+    Object.entries(languageCounts).sort(([, a], [, b]) => (b as number) - (a as number))[0]?.[0] ||
+    null;
+
+  // Find most translated word
+  const wordCounts = allTranslations.reduce(
+    (acc: Record<string, number>, translation: { languageFrom: string; targetWord: string }) => {
+      const word = translation.targetWord.toLowerCase();
+      acc[word] = (acc[word] || 0) + 1;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+
+  const mostTranslatedWord =
+    Object.entries(wordCounts).sort(([, a], [, b]) => (b as number) - (a as number))[0]?.[0] ||
+    null;
 
   const randomWordsInEnglishToTranslate = [
     'Smart Contract',
@@ -59,6 +123,14 @@ export default async function Page() {
         className="flex flex-col xl:flex-row gap-4 bg-background"
       >
         <div className="flex flex-col justify-between gap-4 w-full">
+          <StatisticsSection
+            totalTranslations={totalTranslations}
+            todayTranslations={todayTranslations}
+            mostUsedLanguage={mostUsedLanguage}
+            mostTranslatedWord={mostTranslatedWord}
+            language={dashboardLanguage.statistics}
+          />
+
           <TranslationForm
             dashboardLanguage={dashboardLanguage}
             translationsLimitPerDay={MAX_TRANSLATIONS_PER_DAY}
@@ -117,7 +189,7 @@ export default async function Page() {
                   <span>{dashboardLanguage.latest.exampleUsage}</span>
 
                   <ul className="space-y-3 mt-2">
-                    {latestTranslation.phrases.map((phrase) => (
+                    {latestTranslation.phrases.map((phrase: { id: string; content: string; translatedContent: string }) => (
                       <li
                         key={phrase.id}
                         className="flex flex-col gap-2 border dark:border-muted rounded-md p-4 group"
